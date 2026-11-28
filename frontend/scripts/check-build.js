@@ -5,6 +5,17 @@ import { publicPages } from "../src/config/seo.js";
 import { pageTitles } from "../src/config/navigation.js";
 
 const dist = new URL("../dist/", import.meta.url);
+for (const name of [
+  "rumble-logo.webp",
+  "rumble-logo-small.webp",
+  "social-card.png",
+]) {
+  const image = await readFile(new URL(`static/images/${name}`, dist));
+  assert.ok(
+    image.length > 0,
+    `Missing optimized image: ${name}. Run npm run optimize:assets locally and commit the generated images.`,
+  );
+}
 const robots = await readFile(new URL("robots.txt", dist), "utf8");
 const index = !robots.includes("Disallow: /\n");
 const sitemap = new JSDOM(

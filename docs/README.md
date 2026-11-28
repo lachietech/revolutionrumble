@@ -36,7 +36,7 @@ npm --prefix frontend run build
 
 Publish **frontend/dist**. It contains HTML, CSS, JavaScript, and all files from `frontend/public`, including `/static/images/*`. The frontend has no production Node server, Express dependency, start command, or server-side runtime. Vite is used for development and building only. `npm --prefix frontend run preview` is a local build preview, not a production hosting requirement.
 
-The build generates static React HTML and unique SEO metadata for the five stable public routes, noindex HTML for account/admin routes, `robots.txt`, `sitemap.xml`, and optimized logo/sharing images. React hydrates matching public pages and loads live API data in the browser. Dynamic event and query-filter pages use the client application; a production Node renderer is not required. Automatic postbuild checks validate the generated SEO files.
+The build generates static React HTML and unique SEO metadata for the five stable public routes, noindex HTML for account/admin routes, `robots.txt`, `sitemap.xml`, and copies the committed optimized logo/sharing images. React hydrates matching public pages and loads live API data in the browser. Dynamic event and query-filter pages use the client application; a production Node renderer is not required. Automatic postbuild checks validate the generated SEO files and required image assets. Image optimization is an explicit maintenance task: after changing the source logo, run `npm --prefix frontend run optimize:assets` locally and commit the generated WebP/PNG files. Deployment builds do not import Sharp.
 
 `VITE_SITE_URL` sets the canonical origin (default `https://revolutionrumble.com.au`). `VITE_ALLOW_INDEXING=true` enables public indexing. Set it to `false` for a staging build to generate noindex metadata, a blocking robots file and an empty sitemap. These are build-time settings: rebuild before promoting staging to production. Account/admin pages remain noindex in both modes. Keep backend secrets out of all `VITE_*` values.
 
@@ -49,7 +49,7 @@ Push the repository and create **New → Blueprint** using the root `render.yaml
 | Service | Type | Build | Start / publish |
 | --- | --- | --- | --- |
 | Backend | Node web service, Starter | `npm --prefix backend ci --omit=dev` | `npm --prefix backend start` |
-| Frontend | Static Site | `npm --prefix frontend ci --include=dev && npm --prefix frontend run build` | `frontend/dist` |
+| Frontend | Static Site | `npm --prefix frontend ci --include=dev --include=optional && npm --prefix frontend run build` | `frontend/dist` |
 
 Leave **Root Directory empty** for both services. The frontend imports the shared scoring module from `backend/shared/scoring.js` during its build, so the full repository must be available. That module has no database dependencies and is bundled into the static JavaScript. The backend uses the same module for authoritative scoring and advancement.
 

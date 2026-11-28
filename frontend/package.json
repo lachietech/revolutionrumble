@@ -11,8 +11,8 @@
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write src scripts tests *.js *.json index.html",
     "format:check": "prettier --check src scripts tests *.js *.json index.html",
-    "prebuild": "node scripts/optimize-assets.js",
-    "postbuild": "node scripts/check-build.js"
+    "postbuild": "node scripts/check-build.js",
+    "optimize:assets": "node scripts/optimize-assets.js"
   },
   "dependencies": {
     "react": "^19.3.1",

@@ -46,7 +46,7 @@ services:
   - type: web
     name: revolution-rumble-frontend
     runtime: static
-    buildCommand: npm --prefix frontend ci --include=dev && npm --prefix frontend run build
+    buildCommand: npm --prefix frontend ci --include=dev --include=optional && npm --prefix frontend run build
     staticPublishPath: frontend/dist
     domains:
       - revolutionrumble.com.au
