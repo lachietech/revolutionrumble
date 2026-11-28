@@ -1,0 +1,62 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { JSDOM } from "jsdom";
+import { publicPages } from "../src/config/seo.js";
+import { pageTitles } from "../src/config/navigation.js";
+
+const dist = new URL("../dist/", import.meta.url);
+const robots = await readFile(new URL("robots.txt", dist), "utf8");
+const index = !robots.includes("Disallow: /\n");
+const sitemap = new JSDOM(
+  await readFile(new URL("sitemap.xml", dist), "utf8"),
+  { contentType: "application/xml" },
+);
+const urls = [...sitemap.window.document.querySelectorAll("loc")].map(
+  (node) => node.textContent,
+);
+assert.equal(urls.length, index ? Object.keys(publicPages).length : 0);
+let origin;
+for (const route of Object.keys(pageTitles)) {
+  const html = await readFile(
+    new URL(route.slice(1) + (route === "/" ? "" : "/") + "index.html", dist),
+    "utf8",
+  );
+  const dom = new JSDOM(html);
+  const document = dom.window.document;
+  const canonicals = document.querySelectorAll('link[rel="canonical"]');
+  assert.equal(canonicals.length, 1, `${route}: canonical`);
+  origin ||= new URL(canonicals[0].href).origin;
+  assert.equal(canonicals[0].href, new URL(route, origin).href);
+  assert.equal(document.querySelectorAll("title").length, 1);
+  assert.ok(
+    document.querySelector('meta[name="description"]').content.length > 30,
+  );
+  assert.ok(
+    document
+      .querySelector('meta[property="og:image"]')
+      .content.endsWith("/social-card.png"),
+  );
+  const isPublic = Boolean(publicPages[route]);
+  assert.equal(
+    document.querySelector('meta[name="robots"]').content.startsWith("index,"),
+    index && isPublic,
+  );
+  if (isPublic)
+    assert.ok(document.querySelector("#root h1"), `${route}: static heading`);
+  assert.doesNotMatch(
+    html,
+    /mongodb(?:\+srv)?:\/\/|-----BEGIN .*PRIVATE KEY-----/,
+  );
+  dom.window.close();
+}
+assert.ok(urls.every((url) => new URL(url).origin === origin));
+const missing = new JSDOM(await readFile(new URL("404.html", dist), "utf8"));
+assert.match(
+  missing.window.document.querySelector('meta[name="robots"]').content,
+  /^noindex/,
+);
+missing.window.close();
+sitemap.window.close();
+console.log(
+  "Static release checks passed: public HTML, canonical URLs, robots, sitemap, social tags and private-page noindex.",
+);

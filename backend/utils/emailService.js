@@ -3,7 +3,7 @@ import { escapeHtml } from './html.js';
 import EmailTemplate from '../models/EmailTemplate.js';
 
 // Create email transporter using Resend
-const createTransporter = () => {
+export const createTransporter = () => {
     // If using Resend API
     if (process.env.RESEND_API_KEY) {
         return nodemailer.createTransport({
@@ -22,6 +22,7 @@ const createTransporter = () => {
         host: process.env.EMAIL_HOST,
         port: process.env.EMAIL_PORT || 587,
         secure: process.env.EMAIL_SECURE === 'true',
+        requireTLS: process.env.NODE_ENV === 'production' && process.env.EMAIL_SECURE !== 'true',
         auth: {
             user: process.env.EMAIL_USER,
             pass: process.env.EMAIL_PASSWORD

@@ -2,9 +2,6 @@ import { Router } from 'express';
 import Bowler from '../models/Bowler.js';
 import Registration from '../models/Registration.js';
 import TournamentResult from '../models/TournamentResult.js';
-import crypto from 'crypto';
-import { hashOtp, validateOtp } from '../utils/otp.js';
-import { regenerateSession, saveSession } from '../utils/session.js';
 import { 
     validateObjectId, 
     sanitizeEmail, 
@@ -14,13 +11,8 @@ import {
 } from '../middleware/validation.js';
 import {
     generalWriteLimiter,
-    strictWriteLimiter,
-    otpRequestLimiter,
-    otpVerifyLimiter
+    strictWriteLimiter
 } from '../middleware/ratelimiters.js';
-import { 
-    getResendClient 
-} from '../middleware/resend.js';
 import { 
     requireBowlerAuth,
     requireAdminApi
@@ -58,155 +50,13 @@ function toPrivateBowler(bowler) {
     };
 }
 
-// POST request OTP code via email
-router.post('/bowlers/request-otp', otpRequestLimiter, async (req, res) => {
-    try {
-        const { email } = req.body;
-        // Validate and sanitize email
-        const sanitizedEmail = sanitizeEmail(email);
-        if (!sanitizedEmail) {
-            return res.status(400).send({ error: 'Valid email required' });
-        }
-
-        // Find or create bowler
-        let bowler = await Bowler.findOne({ email: sanitizedEmail });
-        
-        // Generate 6-digit OTP
-        const otpCode = crypto.randomInt(100000, 1000000).toString();
-        const otpExpires = new Date(Date.now() + 10 * 60 * 1000); // 10 minutes
-
-        if (!bowler) {
-            // Create new bowler record with OTP
-            bowler = new Bowler({
-                email: sanitizedEmail,
-                playerName: '', // Will be filled in later
-                otpCode: hashOtp(otpCode),
-                otpExpires,
-                otpAttempts: 0
-            });
-        } else {
-            // Update existing bowler with new OTP
-            bowler.otpCode = hashOtp(otpCode);
-            bowler.otpExpires = otpExpires;
-            bowler.otpAttempts = 0;
-        }
-
-        await bowler.save();
-
-        // Send OTP via Resend
-        try {
-            const resendClient = getResendClient();
-            const delivery = await resendClient.emails.send({
-                from: 'Revolution Rumble Verification <rrotpverification@nielseninnovations.com>',
-                to: sanitizedEmail,
-                subject: 'Your Revolution Rumble Login Code',
-                html: `
-                    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-                        <h2 style="color: #1e40af;">Revolution Rumble</h2>
-                        <p>Your login code is:</p>
-                        <div style="background: #f3f4f6; padding: 20px; text-align: center; font-size: 32px; font-weight: bold; letter-spacing: 8px; margin: 20px 0;">
-                            ${otpCode}
-                        </div>
-                        <p style="color: #6b7280;">This code will expire in 10 minutes.</p>
-                        <p style="color: #6b7280; font-size: 14px;">If you didn't request this code, you can safely ignore this email.</p>
-                    </div>
-                `
-            });
-
-            if (delivery.error) throw new Error('OTP delivery failed');
-            return res.send({ success: true, message: 'OTP sent to your email' });
-        } catch (emailError) {
-            console.error('❌ Failed to send OTP email:', emailError);
-            return res.status(500).send({ error: 'Failed to send OTP email' });
-        }
-    } catch (error) {
-        console.error('OTP request error:', error);
-        return res.status(500).send({ error: 'Internal server error' });
-    }
-});
-
-// POST verify OTP and log in
-router.post('/bowlers/verify-otp', otpVerifyLimiter, async (req, res) => {
-    try {
-        const { email, otp } = req.body;
-        
-        // Validate and sanitize inputs
-        const sanitizedEmail = sanitizeEmail(email);
-        const sanitizedOtp = validateOtp(otp);
-        
-        if (!sanitizedEmail || !sanitizedOtp || sanitizedOtp.length !== 6) {
-            return res.status(400).send({ error: 'Valid email and 6-digit OTP required' });
-        }
-
-        const bowler = await Bowler.findOneAndUpdate(
-            { email: sanitizedEmail, otpExpires: { $gt: new Date() }, otpAttempts: { $lt: 5 } },
-            { $inc: { otpAttempts: 1 } },
-            { new: true }
-        );
-        if (!bowler) {
-            return res.status(400).send({ error: 'Code expired or attempt limit reached. Please request a new code.' });
-        }
-
-        // Verify OTP
-        if (bowler.otpCode !== hashOtp(sanitizedOtp)) {
-            return res.status(400).send({ error: 'Invalid OTP code' });
-        }
-
-        // Success! Clear OTP and set session
-        const consumed = await Bowler.findOneAndUpdate(
-            { _id: bowler._id, otpCode: bowler.otpCode, otpExpires: { $gt: new Date() } },
-            {
-                $unset: { otpCode: '', otpExpires: '' },
-                $set: { otpAttempts: 0, lastLogin: new Date(), claimedAt: bowler.claimedAt || new Date() }
-            }
-        );
-        if (!consumed) return res.status(400).send({ error: 'OTP already used or expired' });
-
-        // Set session
-        await regenerateSession(req);
-        req.session.bowlerId = bowler._id.toString();
-        req.session.bowlerEmail = bowler.email;
-        const csrfToken = req.csrfToken();
-        await saveSession(req);
-
-        return res.send({
-            success: true,
-            csrfToken,
-            bowler: {
-                _id: bowler._id,
-                email: bowler.email,
-                playerName: bowler.playerName,
-                nickname: bowler.nickname
-            }
-        });
-    } catch (error) {
-        console.error('OTP verification error:', error);
-        return res.status(500).send({ error: 'Internal server error' });
-    }
-});
-
-// GET current bowler session
+// Session identity is validated against the current Account on every request.
 router.get('/bowlers/session', generalWriteLimiter, (req, res) => {
-    if (req.session.bowlerId) {
-        return res.send({
-            authenticated: true,
-            bowlerId: req.session.bowlerId,
-            email: req.session.bowlerEmail
-        });
-    } else {
-        return res.send({ authenticated: false });
-    }
+    res.json(req.session.bowlerId ? { authenticated: true, bowlerId: req.session.bowlerId, email: req.session.bowlerEmail } : { authenticated: false });
 });
 
-// POST logout
-router.post('/bowlers/logout', generalWriteLimiter, (req, res) => {
-    req.session.bowlerId = undefined;
-    req.session.bowlerEmail = undefined;
-    return res.send({ success: true });
-});
-
-// GET bowler by email (public - for profile lookup)
-router.get('/bowlers/lookup', generalWriteLimiter, async (req, res) => {
+// Email-based lookup is administrative; public profiles are addressed by ID.
+router.get('/bowlers/lookup', generalWriteLimiter, requireAdminApi, async (req, res) => {
     try {
         const { email } = req.query;
         // Validate and sanitize email

@@ -1,4 +1,4 @@
-import { buildStageDraw, getStageGameCount, getPlayerMatchups, includesPinfall } from '../../shared/scoring.js';
+import { buildStageDraw, getStageGameCount, getPlayerMatchups, includesPinfall } from '../shared/scoring.js';
 import { Router } from 'express';
 import Registration from '../models/Registration.js';
 import Tournament from '../models/Tournament.js';
@@ -22,14 +22,15 @@ import {
     registrationLimiter
 } from '../middleware/ratelimiters.js';
 import {
-    requireAdminApi
+    requireAdminApi,
+    requireBowlerAuth
 } from '../middleware/auth.js';
 
 
 const router = Router();
 
 // POST create spot reservation (holds spots for 10 minutes)
-router.post('/reservations', reservationLimiter, async (req, res) => {
+router.post('/reservations', requireBowlerAuth, reservationLimiter, async (req, res) => {
     try {
         const { tournamentId, squads } = req.body;
         const validTournamentId = validateObjectId(tournamentId);
@@ -109,7 +110,7 @@ router.post('/reservations', reservationLimiter, async (req, res) => {
 });
 
 // GET check reservation status
-router.get('/reservations/:sessionId', generalWriteLimiter, async (req, res) => {
+router.get('/reservations/:sessionId', requireBowlerAuth, generalWriteLimiter, async (req, res) => {
     try {
         if (req.params.sessionId !== req.session.reservationId) return res.status(403).send({ error: 'Reservation belongs to another session' });
         const reservation = await SpotReservation.findOne({
@@ -134,7 +135,7 @@ router.get('/reservations/:sessionId', generalWriteLimiter, async (req, res) => 
 });
 
 // DELETE release reservation
-router.delete('/reservations/:sessionId', reservationLimiter, async (req, res) => {
+router.delete('/reservations/:sessionId', requireBowlerAuth, reservationLimiter, async (req, res) => {
     try {
         if (req.params.sessionId !== req.session.reservationId) return res.status(403).send({ error: 'Reservation belongs to another session' });
         await SpotReservation.deleteOne({ sessionId: req.params.sessionId });
@@ -422,8 +423,8 @@ router.get('/registrations/:id', generalWriteLimiter, requireAdminApi, async (re
     }
 });
 
-// POST new registration (public)
-router.post('/registrations', registrationLimiter, async (req, res) => {
+// Entries belong to the verified bowler account, never a caller-selected email.
+router.post('/registrations', requireBowlerAuth, registrationLimiter, async (req, res) => {
     try {
         const { tournamentId, playerName, email, phone, gender, averageScore, notes, assignedSquads } = req.body;
 
@@ -438,9 +439,9 @@ router.post('/registrations', registrationLimiter, async (req, res) => {
             return res.status(400).send({ error: 'Valid player name is required' });
         }
         
-        const sanitizedEmail = sanitizeEmail(email);
-        if (!sanitizedEmail) {
-            return res.status(400).send({ error: 'Valid email is required' });
+        const sanitizedEmail = req.account.email;
+        if (email !== undefined && sanitizeEmail(email) !== sanitizedEmail) {
+            return res.status(403).send({ error: 'Use the verified email on your bowler account.' });
         }
         
         const sanitizedPhone = sanitizePhone(phone);
@@ -564,48 +565,18 @@ router.post('/registrations', registrationLimiter, async (req, res) => {
             return res.status(400).send({ error: 'You have already registered for this tournament' });
         }
 
-        // Find or create bowler profile
-        let bowler = await Bowler.findOne({ email: sanitizedEmail });
-        
-        if (!bowler) {
-            // Create new bowler profile
-            bowler = new Bowler({
-                email: sanitizedEmail,
-                playerName: sanitizedName,
-                phone: sanitizedPhone,
-                gender: validGender,
-                currentAverage: validAverage,
-                tournamentsEntered: [{
-                    tournament: validTournamentId,
-                    registeredAt: new Date(),
-                    status: 'registered'
-                }]
-            });
-            await bowler.save();
-        } else {
-            // Guest entries must never modify someone else's profile.
-            if (req.session.isAdmin || req.session.bowlerId === bowler._id.toString()) {
-                bowler.playerName = sanitizedName;
-                bowler.phone = sanitizedPhone;
-                bowler.gender = validGender;
-                if (validAverage !== null) bowler.currentAverage = validAverage;
-            }
-            
-            // Add tournament to history if not already there
-            const alreadyEntered = bowler.tournamentsEntered.some(
-                t => t.tournament.toString() === validTournamentId
-            );
-            
-            if (!alreadyEntered) {
-                bowler.tournamentsEntered.push({
-                    tournament: validTournamentId,
-                    registeredAt: new Date(),
-                    status: 'registered'
-                });
-            }
-            
-            await bowler.save();
+        const bowler = await Bowler.findById(req.account.bowler);
+        if (!bowler || bowler.email !== sanitizedEmail) {
+            return res.status(403).send({ error: 'Your bowler profile is unavailable. Sign in again or contact the tournament team.' });
         }
+        bowler.playerName = sanitizedName;
+        bowler.phone = sanitizedPhone;
+        bowler.gender = validGender;
+        if (validAverage !== null) bowler.currentAverage = validAverage;
+        if (!bowler.tournamentsEntered.some(entry => entry.tournament.toString() === validTournamentId)) {
+            bowler.tournamentsEntered.push({ tournament: validTournamentId, registeredAt: new Date(), status: 'registered' });
+        }
+        await bowler.save();
 
         // Create registration
         const registration = new Registration({

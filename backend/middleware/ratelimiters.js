@@ -12,17 +12,9 @@ function createLimiter(max, windowMs, errorMessage) {
     });
 }
 
-export const otpRequestLimiter = createLimiter(
-    5,
-    15 * 60 * 1000,
-    'Too many OTP requests, please try again later'
-);
-
-export const otpVerifyLimiter = createLimiter(
-    10,
-    15 * 60 * 1000,
-    'Too many verification attempts, please try again later'
-);
+export const loginLimiter = createLimiter(30, 15 * 60 * 1000, 'Too many sign-in attempts. Try again in 15 minutes.');
+export const accountEmailLimiter = createLimiter(5, 15 * 60 * 1000, 'Too many account email requests. Try again in 15 minutes.');
+export const accountActionLimiter = createLimiter(20, 15 * 60 * 1000, 'Too many account requests. Try again in 15 minutes.');
 
 export const generalWriteLimiter = createLimiter(
     30,

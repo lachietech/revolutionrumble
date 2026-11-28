@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../api.js";
-import { useAction, useResource } from "../hooks.js";
+import { useAction, useResource } from "../hooks/index.js";
 import {
   Badge,
   Check,
@@ -12,57 +12,13 @@ import {
   PageHeader,
   Resource,
   TournamentSelect,
-} from "../components.jsx";
+} from "../components/index.js";
 import { date, money, registrationState } from "../utils.js";
-import { useTournamentSelection } from "./Public.jsx";
+import { useTournamentSelection } from "../hooks/useTournamentSelection.js";
 
-export function SquadPicker({
-  squads = [],
-  selected,
-  onChange,
-  existing = [],
-  disabled = false,
-}) {
-  return (
-    <div className="squad-options">
-      {squads.map((squad) => {
-        const full = squad.available <= 0 && !existing.includes(squad._id);
-        return (
-          <label
-            key={squad._id}
-            className={`squad-option ${selected.includes(squad._id) ? "selected" : ""}`}
-          >
-            <input
-              type="checkbox"
-              checked={selected.includes(squad._id)}
-              disabled={disabled || (full && !selected.includes(squad._id))}
-              onChange={(event) =>
-                onChange(
-                  event.target.checked
-                    ? [...selected, squad._id]
-                    : selected.filter((id) => id !== squad._id),
-                )
-              }
-            />
-            <span>
-              <strong>{squad.name}</strong>
-              <small>
-                {date(squad.date)} · {squad.time}
-              </small>
-            </span>
-            <Badge tone={full ? "" : "success"}>
-              {full
-                ? "Full"
-                : `${Math.max(0, squad.available ?? squad.capacity)} available`}
-            </Badge>
-          </label>
-        );
-      })}
-    </div>
-  );
-}
+import { SquadPicker } from "../components/SquadPicker.jsx";
 
-export function Register() {
+export function Register({ profile, onAuthRequired }) {
   const { tournaments, id, select, tournament } = useTournamentSelection();
   const [selected, setSelected] = useState([]);
   const [step, setStep] = useState(1);
@@ -75,11 +31,11 @@ export function Register() {
   );
   const action = useAction();
   const [details, setDetails] = useState({
-    playerName: "",
-    email: "",
-    phone: "",
-    gender: "",
-    averageScore: "",
+    playerName: profile.playerName || "",
+    email: profile.email,
+    phone: profile.phone || "",
+    gender: profile.gender || "",
+    averageScore: profile.currentAverage ?? "",
     notes: "",
   });
   useEffect(() => {
@@ -127,6 +83,14 @@ export function Register() {
   }
   const set = (key) => (event) =>
     setDetails({ ...details, [key]: event.target.value });
+  async function entryRequest(url, options) {
+    try {
+      return await api(url, options);
+    } catch (error) {
+      if (error.status === 401 || error.status === 403) onAuthRequired();
+      throw error;
+    }
+  }
   const state = tournament && registrationState(tournament);
   const required = tournament?.squadsRequiredToQualify || 1;
   async function continueEntry() {
@@ -139,7 +103,7 @@ export function Register() {
         throw new Error(
           `Please choose ${tournament.allowReentry === false ? "exactly" : "at least"} ${required} qualifying squad${required === 1 ? "" : "s"}.`,
         );
-      const data = await api("/api/reservations", {
+      const data = await entryRequest("/api/reservations", {
         method: "POST",
         body: { tournamentId: id, squads: selected },
       });
@@ -161,7 +125,7 @@ export function Register() {
         throw new Error(
           "Your reservation has expired. Return to squad selection to check availability.",
         );
-      const result = await api("/api/registrations", {
+      const result = await entryRequest("/api/registrations", {
         method: "POST",
         body: {
           ...details,
@@ -313,7 +277,8 @@ export function Register() {
                                 required
                                 autoComplete="email"
                                 value={details.email}
-                                onChange={set("email")}
+                                readOnly
+                                hint="Uses the verified email on your bowler account."
                               />
                               <Field
                                 label="Phone number"

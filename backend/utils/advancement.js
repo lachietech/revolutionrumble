@@ -2,7 +2,7 @@ import {
   buildStageDraw,
   getStageGameCount,
   getStageScoreTotal,
-} from "../../shared/scoring.js";
+} from "../shared/scoring.js";
 
 export function planAdvancement(tournament, registrations, stageIndex) {
   const stages = tournament.format?.stages;

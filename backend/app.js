@@ -3,21 +3,37 @@ import session from 'express-session';
 import cookieParser from 'cookie-parser';
 import compression from 'compression';
 import csurf from 'csurf';
-import path from 'path';
 import mainroutes from './routes/mainroutes.js';
 import tournamentRoutes from './routes/tournamentRoutes.js';
 import registrationRoutes from './routes/registrationRoutes.js';
 import bowlerRoutes from './routes/bowlerRoutes.js';
 import emailTemplateRoutes from './routes/emailTemplateRoutes.js';
+import { cors } from './middleware/cors.js';
+import authRoutes from './routes/authRoutes.js';
+import { validateAccountSession } from './middleware/accountSession.js';
 
-import { mountFrontend } from './frontend.js';
-
-import { requireAdmin } from './middleware/auth.js';
-
-export function createApp({ store, sessionSecret, isProduction = false, trustProxy = 0, frontendMiddleware = null }) {
+export function createApp({ store, sessionSecret, isProduction = false, trustProxy = 0, healthCheck = () => true, frontendOrigins = [], sessionSameSite = isProduction ? 'none' : 'lax' }) {
+    if (!['none', 'lax', 'strict'].includes(sessionSameSite) || (sessionSameSite === 'none' && !isProduction)) throw new Error('Invalid session SameSite configuration');
     const app = express();
     app.disable('x-powered-by');
     app.set('trust proxy', trustProxy);
+    app.locals.sessionCookieOptions = {
+        secure: isProduction,
+        httpOnly: true,
+        sameSite: sessionSameSite,
+        path: '/',
+    };
+    app.use(cors(frontendOrigins));
+    // This service exposes API data, never search landing pages.
+    app.use((req, res, next) => {
+        res.set('X-Robots-Tag', 'noindex, nofollow');
+        next();
+    });
+    app.get('/health', (req, res) => {
+        res.set('Cache-Control', 'no-store');
+        const ready = healthCheck();
+        res.status(ready ? 200 : 503).json({ status: ready ? 'ok' : 'unavailable' });
+    });
 
     // Core middleware
     app.use((req, res, next) => {
@@ -32,6 +48,7 @@ export function createApp({ store, sessionSecret, isProduction = false, trustPro
         next();
     });
     app.use(compression());
+    app.use('/api/auth', express.json({ limit: '16kb' }));
     app.use(express.json({ limit: '1mb' }));
     app.use(express.urlencoded({ extended: true, limit: '1mb' }));
     app.use(cookieParser());
@@ -41,27 +58,11 @@ export function createApp({ store, sessionSecret, isProduction = false, trustPro
         resave: false,
         store,
         cookie: {
-            secure: isProduction,
-            httpOnly: true,
-            sameSite: 'lax',
+            ...app.locals.sessionCookieOptions,
             maxAge: 24 * 60 * 60 * 1000 // 24 hours
         }
     }));
-
-    const frontendRoot = path.join(import.meta.dirname, '../frontend');
-    app.get('/favicon.ico', (req, res) => res.type('image/svg+xml').sendFile(path.join(frontendRoot, 'static/images/rumble-mark.svg')));
-    app.use((req, res, next) => {
-        // Static HTML aliases must enforce the same authorization as their page routes.
-        let staticPath;
-        try { staticPath = path.posix.normalize(decodeURIComponent(req.path).replaceAll('\\', '/')); }
-        catch { return res.status(400).send({ error: 'Invalid path' }); }
-        if (/^\/admin(?:[-/]).*\.html$/i.test(staticPath) && staticPath.toLowerCase() !== '/admin-login.html') {
-            res.set('Cache-Control', 'no-store');
-            return requireAdmin(req, res, next);
-        }
-        next();
-    });
-    app.use('/static', express.static(path.join(frontendRoot, 'static'), { maxAge: isProduction ? '1d' : 0 }));
+    app.use(validateAccountSession);
 
     const csrfProtection = csurf({
         value: (req) => req.headers['x-csrf-token'] || req.body?._csrf
@@ -69,13 +70,19 @@ export function createApp({ store, sessionSecret, isProduction = false, trustPro
     app.use(csrfProtection);
 
     app.use(mainroutes);
+    app.use('/api/auth', authRoutes);
+    // Logout aliases retained for older clients; OTP endpoints are gone.
+    app.post(['/api/admin/logout', '/admin/logout', '/api/bowlers/logout'], (req, res, next) => {
+        req.url = '/logout';
+        return authRoutes(req, res, next);
+    });
     app.use('/api', tournamentRoutes);
     app.use('/api', registrationRoutes);
     app.use('/api', bowlerRoutes);
     app.use('/api', emailTemplateRoutes);
 
     app.use('/api', (req, res) => res.status(404).send({ error: 'API endpoint not found' }));
-    mountFrontend(app, frontendMiddleware);
+    app.use((req, res) => res.status(404).json({ error: 'Endpoint not found' }));
 
     app.use((err, req, res, next) => {
         if (err && err.code === 'EBADCSRFTOKEN') {
@@ -83,7 +90,12 @@ export function createApp({ store, sessionSecret, isProduction = false, trustPro
         }
         if (err?.type === 'entity.too.large') return res.status(413).send({ error: 'Request body too large' });
         if (err?.type === 'entity.parse.failed') return res.status(400).send({ error: 'Invalid JSON body' });
-        console.error(err);
+        if (err?.status === 503) {
+            res.set('Retry-After', '5');
+            return res.status(503).json({ error: 'Sign-in is busy. Please try again shortly.' });
+        }
+        if (req.originalUrl.startsWith('/api/auth/')) console.error('Authentication request failed. Check database and server configuration.');
+        else console.error(err);
         return res.status(500).send({ error: 'Internal server error' });
     });
 

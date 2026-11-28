@@ -1,5 +1,13 @@
 let csrfToken;
 let csrfRequest;
+const apiOrigin = (
+  import.meta.env?.VITE_API_URL || "http://localhost:5000"
+).replace(/\/$/, "");
+
+function apiUrl(path) {
+  if (!path.startsWith("/api/")) throw new Error("Invalid API path");
+  return apiOrigin + path;
+}
 
 export function resetCsrf() {
   csrfToken = undefined;
@@ -8,7 +16,7 @@ export function resetCsrf() {
 
 async function token() {
   if (csrfToken) return csrfToken;
-  csrfRequest ||= fetch("/api/csrf-token", { credentials: "same-origin" })
+  csrfRequest ||= fetch(apiUrl("/api/csrf-token"), { credentials: "include" })
     .then(async (response) => {
       if (!response.ok)
         throw new Error(
@@ -34,10 +42,10 @@ export async function api(
     headers["X-CSRF-Token"] = await token();
   let response;
   try {
-    response = await fetch(url, {
+    response = await fetch(apiUrl(url), {
       method,
       headers,
-      credentials: "same-origin",
+      credentials: "include",
       signal,
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
     });

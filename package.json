@@ -1,43 +1,12 @@
 {
   "name": "revolution-rumble",
-  "version": "1.0.0",
-  "description": "revolution rumble tour website",
-  "main": "backend/server.js",
-  "type": "module",
+  "private": true,
   "scripts": {
-    "check": "node scripts/check-syntax.js && vite build",
-    "test:browser": "node scripts/check-browser.js",
-    "test": "npm run check && node --test tests/*.test.js",
-    "start": "node backend/server.js",
-    "dev": "node --watch --watch-path=backend --watch-path=shared backend/server.js --dev",
-    "build": "vite build"
-  },
-  "author": "",
-  "license": "ISC",
-  "dependencies": {
-    "compression": "^1.8.1",
-    "connect-mongo": "^6.0.0",
-    "cookie-parser": "^1.4.7",
-    "csurf": "^1.11.0",
-    "dotenv": "^17.2.3",
-    "express": "^4.21.2",
-    "express-rate-limit": "^8.5.2",
-    "express-session": "^1.18.1",
-    "mongoose": "^8.24.1",
-    "nodemailer": "^10.2.1",
-    "react": "^19.3.1",
-    "react-dom": "^19.3.1",
-    "react-router-dom": "^7.18.4",
-    "resend": "^6.14.0"
-  },
-  "overrides": {
-    "cookie": "^0.7.2"
-  },
-  "devDependencies": {
-    "@vitejs/plugin-react": "^6.1.2",
-    "vite": "^8.3.5"
-  },
-  "engines": {
-    "node": ">=22.12.0"
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev:backend": "npm --prefix backend run dev",
+    "build": "npm --prefix frontend run build",
+    "test": "npm --prefix backend test && npm --prefix frontend test && npm run build",
+    "lint": "npm --prefix frontend run lint",
+    "check": "npm run lint && npm --prefix frontend run format:check && npm test"
   }
 }

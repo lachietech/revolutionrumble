@@ -1,203 +1,21 @@
+import { ProfileForm } from "../components/bowler/ProfileForm.jsx";
+import { SquadEditor } from "../components/bowler/SquadEditor.jsx";
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { api, resetCsrf } from "../api.js";
-import { useAction, useResource } from "../hooks.js";
+import { useAction, useResource } from "../hooks/index.js";
 import {
   Badge,
   Confirm,
-  Dialog,
   Empty,
-  Field,
   Icon,
   Notice,
   PageHeader,
   Resource,
-} from "../components.jsx";
-import { date, idOf, number } from "../utils.js";
-import { SquadPicker } from "./Register.jsx";
+} from "../components/index.js";
+import { date, number } from "../utils.js";
 
-export function Login({ admin = false, onSuccess }) {
-  const options = useResource(admin ? "/admin/email-options" : null);
-  const [identity, setIdentity] = useState("");
-  const [otp, setOtp] = useState("");
-  const [sent, setSent] = useState(false);
-  const action = useAction();
-  const navigate = useNavigate();
-  async function submit(event) {
-    event.preventDefault();
-    await action.run(
-      async () => {
-        const body = admin
-          ? { emailIndex: Number(identity) }
-          : { email: identity };
-        const prefix = admin ? "/admin" : "/api/bowlers";
-        if (!sent) {
-          await api(`${prefix}/request-otp`, { method: "POST", body });
-          setSent(true);
-        } else {
-          await api(`${prefix}/verify-otp`, {
-            method: "POST",
-            body: { ...body, otp },
-          });
-          resetCsrf();
-          if (admin) navigate("/admin/tournaments", { replace: true });
-          else onSuccess();
-        }
-      },
-      sent
-        ? undefined
-        : "Your six-digit code is on its way. It expires in 10 minutes.",
-    );
-  }
-  return (
-    <div className="auth-layout">
-      <div className="auth-copy">
-        <p className="eyebrow">
-          {admin ? "Tournament control" : "Your place on the tour"}
-        </p>
-        <h1>
-          {admin ? (
-            <>
-              Behind every
-              <br />
-              <span>great game.</span>
-            </>
-          ) : (
-            <>
-              Your game.
-              <br />
-              <span>Your hub.</span>
-            </>
-          )}
-        </h1>
-        <p>
-          {admin
-            ? "Manage events, look after your bowlers, and keep the competition moving."
-            : "Your entries, your progress, your next big moment. Sign in with a secure code sent to your email."}
-        </p>
-        <ul className="benefits">
-          {(admin
-            ? [
-                "Tournament and squad management",
-                "Registration and payment tracking",
-                "Live scoring and results",
-              ]
-            : [
-                "Manage your upcoming entries",
-                "Keep your bowler profile up to date",
-                "Follow your tournament history",
-              ]
-          ).map((item) => (
-            <li key={item}>
-              <Icon name="check" />
-              {item}
-            </li>
-          ))}
-        </ul>
-      </div>
-      <section className="panel auth-card">
-        <div className="auth-icon">
-          <Icon name="user" />
-        </div>
-        <h2>
-          {sent
-            ? "Check your inbox."
-            : admin
-              ? "Admin sign in"
-              : "Welcome to your hub."}
-        </h2>
-        <p>
-          {sent
-            ? "Enter the six-digit code we sent to your email."
-            : "No password to remember. Just you and your email."}
-        </p>
-        <Notice message={action.message} />
-        <form onSubmit={submit}>
-          <fieldset disabled={action.busy}>
-            <legend className="sr-only">Sign in</legend>
-            {sent ? (
-              <Field
-                label="Verification code"
-                autoComplete="one-time-code"
-                inputMode="numeric"
-                pattern="[0-9]{6}"
-                maxLength="6"
-                minLength="6"
-                className="otp-field"
-                required
-                value={otp}
-                onChange={(e) => setOtp(e.target.value.replace(/\D/g, ""))}
-                autoFocus
-              />
-            ) : admin ? (
-              <Resource resource={options}>
-                <Field label="Administrator">
-                  <select
-                    required
-                    value={identity}
-                    onChange={(e) => setIdentity(e.target.value)}
-                  >
-                    <option value="">Select your account</option>
-                    {options.data?.options.map((option) => (
-                      <option key={option.id} value={option.id}>
-                        {option.label}
-                      </option>
-                    ))}
-                  </select>
-                </Field>
-                {options.data?.options.length === 0 && (
-                  <p className="notice info">
-                    No admin accounts are configured. Contact the site
-                    administrator.
-                  </p>
-                )}
-              </Resource>
-            ) : (
-              <Field
-                label="Email address"
-                type="email"
-                autoComplete="email"
-                required
-                value={identity}
-                onChange={(e) => setIdentity(e.target.value)}
-                placeholder="you@example.com"
-              />
-            )}
-            <button
-              className="button full"
-              disabled={admin && !sent && !options.data?.options.length}
-            >
-              {action.busy
-                ? "Please wait…"
-                : sent
-                  ? "Verify and sign in"
-                  : "Send login code"}
-              <Icon />
-            </button>
-            {sent && (
-              <button
-                type="button"
-                className="text-link"
-                onClick={() => {
-                  setSent(false);
-                  setOtp("");
-                  action.setMessage(null);
-                }}
-              >
-                Use a different account or request a new code
-              </button>
-            )}
-          </fieldset>
-        </form>
-        <p className="small">
-          {admin
-            ? "Access is limited to authorised tournament administrators."
-            : "Use the email address from your tournament registration."}
-        </p>
-      </section>
-    </div>
-  );
-}
+import { Login } from "./Login.jsx";
 
 export function Hub() {
   const session = useResource("/api/bowlers/session");
@@ -235,7 +53,7 @@ function Dashboard({ bowlerId, onLogout }) {
             disabled={action.busy}
             onClick={() =>
               action.run(async () => {
-                await api("/api/bowlers/logout", { method: "POST" });
+                await api("/api/auth/logout", { method: "POST" });
                 resetCsrf();
                 onLogout();
               })
@@ -247,6 +65,9 @@ function Dashboard({ bowlerId, onLogout }) {
       >
         Your tour, all in one place.
       </PageHeader>
+      <Link className="text-link" to="/account/security">
+        Account security <Icon />
+      </Link>
       <Notice message={action.message} />
       <Resource resource={profile}>
         {profile.data && (
@@ -293,7 +114,10 @@ function Dashboard({ bowlerId, onLogout }) {
               profile={profile.data}
               onSaved={() => {
                 profile.reload();
-                action.setMessage({ type: "success", text: "Your profile has been updated." });
+                action.setMessage({
+                  type: "success",
+                  text: "Your profile has been updated.",
+                });
               }}
             />
           )}
@@ -448,146 +272,5 @@ function Dashboard({ bowlerId, onLogout }) {
         </Confirm>
       )}
     </>
-  );
-}
-
-function ProfileForm({ profile, onSaved }) {
-  const [form, setForm] = useState(profile);
-  const action = useAction();
-  const set = (key) => (event) =>
-    setForm({ ...form, [key]: event.target.value });
-  async function save(event) {
-    event.preventDefault();
-    await action.run(async () => {
-      const body = Object.fromEntries(
-        ["playerName", "nickname", "hand", "bio", "homeCenter", "gender"].map(
-          (key) => [key, form[key] || ""],
-        ),
-      );
-      for (const key of [
-        "yearsExperience",
-        "currentAverage",
-        "highGame",
-        "highSeries",
-      ])
-        if (form[key] !== "" && form[key] != null)
-          body[key] = Number(form[key]);
-      await api(`/api/bowlers/${profile._id}`, { method: "PUT", body });
-      onSaved();
-    }, "Your profile has been updated.");
-  }
-  return (
-    <form className="panel" onSubmit={save}>
-      <h2>Make it yours.</h2>
-      <p>
-        Your name, nickname, bio, and bowling statistics appear on your public
-        profile.
-      </p>
-      <Notice message={action.message} />
-      <fieldset disabled={action.busy}>
-        <legend className="sr-only">Edit bowler profile</legend>
-        <div className="form-grid">
-          {[
-            ["playerName", "Full name"],
-            ["nickname", "Nickname"],
-            ["homeCenter", "Home centre"],
-          ].map(([key, label]) => (
-            <Field
-              key={key}
-              label={label}
-              required={key === "playerName"}
-              maxLength={100}
-              value={form[key] || ""}
-              onChange={set(key)}
-            />
-          ))}
-          <Field label="Bowling hand">
-            <select value={form.hand || ""} onChange={set("hand")}>
-              <option value="">Select hand</option>
-              <option value="right">Right</option>
-              <option value="left">Left</option>
-              <option value="both">Both</option>
-            </select>
-          </Field>
-          {[
-            ["yearsExperience", "Years bowling", 100],
-            ["currentAverage", "Current average", 300],
-            ["highGame", "High game", 300],
-            ["highSeries", "High series (3 games)", 900],
-          ].map(([key, label, max]) => (
-            <Field
-              key={key}
-              label={label}
-              type="number"
-              min="0"
-              max={max}
-              step="1"
-              value={form[key] ?? ""}
-              onChange={set(key)}
-            />
-          ))}
-          <Field label="Division">
-            <select value={form.gender || ""} onChange={set("gender")}>
-              <option value="">Select division</option>
-              <option value="male">Male</option>
-              <option value="female">Female</option>
-            </select>
-          </Field>
-          <Field label="About you">
-            <textarea
-              maxLength="500"
-              rows="4"
-              value={form.bio || ""}
-              onChange={set("bio")}
-            />
-          </Field>
-        </div>
-        <button className="button">
-          {action.busy ? "Saving…" : "Save profile"}
-        </button>
-      </fieldset>
-    </form>
-  );
-}
-
-function SquadEditor({ registration, onClose, onSaved }) {
-  const resource = useResource(
-    `/api/tournaments/${registration.tournament._id}/squads/availability`,
-  );
-  const original = registration.assignedSquads.map(idOf);
-  const [selected, setSelected] = useState(original);
-  const action = useAction();
-  return (
-    <Dialog title="Change your squads" onClose={onClose}>
-      <Notice message={action.message} />
-      <p>
-        Choose your new qualifying squads. Availability is checked when you
-        save.
-      </p>
-      <Resource resource={resource}>
-        <SquadPicker
-          squads={resource.data?.squads}
-          selected={selected}
-          existing={original}
-          onChange={setSelected}
-          disabled={action.busy}
-        />
-        <button
-          className="button"
-          disabled={action.busy || !resource.data}
-          onClick={() =>
-            action.run(async () => {
-              await api(`/api/registrations/${registration._id}/squads`, {
-                method: "PUT",
-                body: { assignedSquads: selected },
-              });
-              onSaved();
-            })
-          }
-        >
-          {action.busy ? "Saving…" : "Save squads"}
-        </button>
-      </Resource>
-    </Dialog>
   );
 }
