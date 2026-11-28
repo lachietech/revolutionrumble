@@ -4,8 +4,8 @@ services:
     runtime: node
     plan: starter
     region: oregon
-    buildCommand: npm --prefix backend ci --omit=dev
-    startCommand: npm --prefix backend start
+    buildCommand: npm run deploy:backend
+    startCommand: npm start
     healthCheckPath: /health
     domains:
       - api.revolutionrumble.com.au

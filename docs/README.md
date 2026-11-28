@@ -48,10 +48,12 @@ Push the repository and create **New → Blueprint** using the root `render.yaml
 
 | Service | Type | Build | Start / publish |
 | --- | --- | --- | --- |
-| Backend | Node web service, Starter | `npm --prefix backend ci --omit=dev` | `npm --prefix backend start` |
+| Backend | Node web service, Starter | `npm run deploy:backend` | `npm start` |
 | Frontend | Static Site | `npm --prefix frontend ci --include=dev --include=optional && npm --prefix frontend run build` | `frontend/dist` |
 
 Leave **Root Directory empty** for both services. The frontend imports the shared scoring module from `backend/shared/scoring.js` during its build, so the full repository must be available. That module has no database dependencies and is bundled into the static JavaScript. The backend uses the same module for authoritative scoring and advancement.
+
+For a manually configured backend service, use **Build Command** `npm run deploy:backend` and **Start Command** `npm start`, with **Root Directory empty** and **Health Check Path** `/health`. The deployment command installs only backend production dependencies; it does not build the frontend. The start command runs the backend server. Existing manually configured services must have their dashboard commands updated; editing the Blueprint alone does not change a service that is not managed by that Blueprint. Keep the backend environment values below configured in Render.
 
 The Blueprint uses Render's [Static Site configuration](https://render.com/docs/static-sites) and [Blueprint service references](https://render.com/docs/blueprint-spec). A rewrite from `/*` to `/index.html` supports React routes and page refreshes. Legacy `.html` routes redirect in React, preserving query strings.
 

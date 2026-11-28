@@ -2,6 +2,8 @@
   "name": "revolution-rumble",
   "private": true,
   "scripts": {
+    "deploy:backend": "npm --prefix backend ci --omit=dev",
+    "start": "npm --prefix backend start",
     "dev:frontend": "npm --prefix frontend run dev",
     "dev:backend": "npm --prefix backend run dev",
     "build": "npm --prefix frontend run build",

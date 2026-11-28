@@ -15,3 +15,5 @@ npm run check
 ```
 
 Run `npm run dev:backend` and `npm run dev:frontend` in separate terminals.
+
+For the Render backend, leave Root Directory empty, set Build Command to `npm run deploy:backend`, and Start Command to `npm start`. Configure the backend environment as described in the setup guide.
