@@ -1,12 +1,12 @@
+import { revolutionApiBase } from "./config/services.js";
+
 let csrfToken;
 let csrfRequest;
-const apiOrigin = (
-  import.meta.env?.VITE_API_URL || "http://localhost:5000"
-).replace(/\/$/, "");
+const apiBase = revolutionApiBase(import.meta.env);
 
 function apiUrl(path) {
   if (!path.startsWith("/api/")) throw new Error("Invalid API path");
-  return apiOrigin + path;
+  return apiBase + path.slice(4);
 }
 
 export function resetCsrf() {

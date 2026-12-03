@@ -1,49 +1,5 @@
 services:
   - type: web
-    name: revolution-rumble-api
-    runtime: node
-    plan: starter
-    region: oregon
-    buildCommand: npm run deploy:backend
-    startCommand: npm start
-    healthCheckPath: /health
-    domains:
-      - api.revolutionrumble.com.au
-    envVars:
-      - key: NODE_VERSION
-        value: "24"
-      - key: NODE_ENV
-        value: production
-      - key: PORT
-        value: "10000"
-      - key: TRUST_PROXY_HOPS
-        value: "1"
-      - key: FRONTEND_ORIGINS
-        value: https://revolutionrumble.com.au
-      - key: FRONTEND_URL
-        value: https://revolutionrumble.com.au
-      - key: SESSION_SAME_SITE
-        value: lax
-      - key: SECRET_KEY
-        generateValue: true
-      - key: MONGO_URI
-        sync: false
-      - key: RESEND_API_KEY
-        sync: false
-      - key: EMAIL_USER
-        sync: false
-      - key: EMAIL_PASSWORD
-        sync: false
-      - key: EMAIL_HOST
-        sync: false
-      - key: EMAIL_PORT
-        value: "587"
-      - key: EMAIL_SECURE
-        value: "false"
-      - key: FROM_EMAIL
-        value: noreply@revolutionbowlingsupplies.com
-
-  - type: web
     name: revolution-rumble-frontend
     runtime: static
     buildCommand: npm --prefix frontend ci --include=dev --include=optional && npm --prefix frontend run build
@@ -53,8 +9,8 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "24"
-      - key: VITE_API_URL
-        value: https://api.revolutionrumble.com.au
+      - key: VITE_REVOLUTION_API_URL
+        value: https://personal-website-53mf.onrender.com/revolution-rumble/api
       - key: VITE_SITE_URL
         value: https://revolutionrumble.com.au
       - key: VITE_ALLOW_INDEXING
@@ -64,6 +20,24 @@ services:
       - key: VITE_VISITPULSE_ENDPOINT
         value: https://personal-website-53mf.onrender.com/clientportal/api/analytics/v1/events
     routes:
+      - type: redirect
+        source: /admin
+        destination: https://nielseninnovations.com/clientportal/website-admin?site=revolution-rumble
+      - type: redirect
+        source: /admin/*
+        destination: https://nielseninnovations.com/clientportal/website-admin?site=revolution-rumble
+      - type: redirect
+        source: /admin-login.html
+        destination: https://nielseninnovations.com/clientportal/website-admin?site=revolution-rumble
+      - type: redirect
+        source: /admin-tournaments.html
+        destination: https://nielseninnovations.com/clientportal/website-admin?site=revolution-rumble
+      - type: redirect
+        source: /admin-registrations.html
+        destination: https://nielseninnovations.com/clientportal/website-admin?site=revolution-rumble
+      - type: redirect
+        source: /admin-results.html
+        destination: https://nielseninnovations.com/clientportal/website-admin?site=revolution-rumble
       - type: rewrite
         source: /*
         destination: /index.html

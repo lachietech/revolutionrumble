@@ -1,19 +1,14 @@
 # Revolution Rumble
 
-- `frontend/`: static React/Vite application, assets, frontend tests.
-- `backend/`: Express/Mongoose API, shared scoring logic, backend tests.
-- `docs/`: setup and deployment documentation.
+The public website is a static React/Vite application in `frontend/`. Its API runs inside the Nielsen Innovations backend, following the same arrangement as Sandgate Seniors. This project contains no Express server, database models, admin screens or backend deployment.
 
-See [setup and Render deployment](docs/README.md).
-See the [Part 1 release audit and go-live checks](docs/RELEASE-AUDIT.md) before shipping.
+Bowler Hub, accounts, event entries, squad reservations, results and player statistics use `https://personal-website-53mf.onrender.com/revolution-rumble/api`. Website management opens the [Nielsen Innovations client portal](https://nielseninnovations.com/clientportal/website-admin?site=revolution-rumble). Old admin addresses redirect there.
 
 ```sh
-npm --prefix backend ci
 npm --prefix frontend ci
+npm run dev
 npm test
 npm run check
 ```
 
-Run `npm run dev:backend` and `npm run dev:frontend` in separate terminals.
-
-For the Render backend, leave Root Directory empty, set Build Command to `npm run deploy:backend`, and Start Command to `npm start`. Configure the backend environment as described in the setup guide.
+`npm run build` creates `frontend/dist`. `npm start` previews that build locally. See [setup and deployment](docs/README.md) and [bowler authentication](docs/AUTHENTICATION.md).

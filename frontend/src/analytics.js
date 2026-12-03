@@ -10,7 +10,11 @@ export function createNavigationAnalytics(config) {
   let previousPath;
   return ({ pathname, search = "" }) => {
     // Redirect routes are recorded only when their destination renders.
-    if (["/admin", "/playerstats", "/bowlerstats"].includes(pathname)) return;
+    if (
+      pathname.startsWith("/admin/") ||
+      ["/admin", "/playerstats", "/bowlerstats"].includes(pathname)
+    )
+      return;
     if (pathname.endsWith(".html")) return;
     if (
       pathname === "/results" &&

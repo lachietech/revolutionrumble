@@ -3,6 +3,10 @@ import { readFile } from "node:fs/promises";
 import { JSDOM } from "jsdom";
 import { publicPages } from "../src/config/seo.js";
 import { pageTitles } from "../src/config/navigation.js";
+import {
+  adminRedirectPaths,
+  PORTAL_ADMIN_URL,
+} from "../src/config/services.js";
 
 const dist = new URL("../dist/", import.meta.url);
 for (const name of [
@@ -61,6 +65,24 @@ for (const route of Object.keys(pageTitles)) {
   dom.window.close();
 }
 assert.ok(urls.every((url) => new URL(url).origin === origin));
+for (const route of adminRedirectPaths) {
+  const file = route.slice(1) + (route.endsWith(".html") ? "" : "/index.html");
+  const dom = new JSDOM(await readFile(new URL(file, dist), "utf8"));
+  const document = dom.window.document;
+  assert.equal(
+    document.querySelector('meta[name="robots"]').content,
+    "noindex, nofollow",
+    route,
+  );
+  assert.equal(
+    document.querySelector('meta[http-equiv="refresh"]').content,
+    `0;url=${PORTAL_ADMIN_URL}`,
+    route,
+  );
+  assert.equal(document.querySelector("a").href, PORTAL_ADMIN_URL, route);
+  assert.equal(document.querySelector("form"), null, route);
+  dom.window.close();
+}
 const missing = new JSDOM(await readFile(new URL("404.html", dist), "utf8"));
 assert.match(
   missing.window.document.querySelector('meta[name="robots"]').content,
@@ -69,5 +91,5 @@ assert.match(
 missing.window.close();
 sitemap.window.close();
 console.log(
-  "Static release checks passed: public HTML, canonical URLs, robots, sitemap, social tags and private-page noindex.",
+  "Static release checks passed: public HTML, canonical URLs, robots, sitemap, social tags, private-page noindex and legacy admin redirects.",
 );

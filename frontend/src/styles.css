@@ -1362,36 +1362,6 @@ hr {
   color: var(--cyan);
   background: #304e62;
 }
-
-.admin-nav {
-  display: flex;
-  align-items: center;
-  gap: 24px;
-  border-bottom: 1px solid var(--line);
-  padding: 0 0 18px;
-  margin-bottom: 28px;
-  flex-wrap: wrap;
-}
-.admin-nav .eyebrow {
-  margin: 0;
-  color: var(--gold);
-}
-.admin-nav nav {
-  display: flex;
-  gap: 8px;
-  flex: 1;
-  flex-wrap: wrap;
-}
-.admin-nav nav a {
-  font-size: 0.8rem;
-  color: var(--muted);
-  padding: 10px 14px;
-  border-radius: 999px;
-}
-.admin-nav nav a.active {
-  background: linear-gradient(125deg, #3c6479, #2e5368);
-  color: white;
-}
 .row-actions {
   display: flex;
   align-items: center;
@@ -1713,15 +1683,6 @@ code {
   .auth-card {
     padding: 25px;
   }
-  .admin-nav {
-    gap: 12px;
-  }
-  .admin-nav > .eyebrow {
-    display: none;
-  }
-  .admin-nav nav a {
-    padding-inline: 10px;
-  }
   .page-heading {
     align-items: flex-start;
   }
@@ -1986,24 +1947,6 @@ code {
   }
   .auth-card {
     padding: 25px;
-  }
-  .admin-nav {
-    flex-wrap: wrap;
-    margin-bottom: 27px;
-  }
-  .admin-nav nav {
-    width: 100%;
-    order: 2;
-    flex-basis: 100%;
-    border-top: 1px solid var(--line);
-    padding-top: 15px;
-  }
-  .admin-nav nav a {
-    font-size: 0.72rem;
-    padding: 10px;
-  }
-  .admin-nav > .text-link {
-    margin-left: auto;
   }
   .advance-panel {
     display: block;

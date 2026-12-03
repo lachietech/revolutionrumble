@@ -1,5 +1,7 @@
 > Historical audit of the earlier application layout. See [current setup and verification](README.md) for the static frontend and separate API.
 
+> Historical audit of the pre-transfer architecture. The current project is static-only and uses the Nielsen Innovations API; see [current setup](README.md). Backend/admin paths below refer to the former source layout.
+
 # Security and functionality audit
 
 Date: 23 October 2026

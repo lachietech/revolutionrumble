@@ -1,3 +1,4 @@
+import { PortalAdminRedirect } from "../components/PortalAdminRedirect.jsx";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, resetCsrf } from "../api.js";
@@ -46,9 +47,9 @@ export function AccountComplete({ setup = false }) {
       resetCsrf();
     });
   }
+  if (account?.role === "admin") return <PortalAdminRedirect />;
   return (
     <AuthLayout
-      admin={account?.role === "admin"}
       title={
         account
           ? "You’re ready to sign in."
@@ -70,16 +71,7 @@ export function AccountComplete({ setup = false }) {
               ? "Your account is ready."
               : "Your password is reset and all previous sessions are signed out."}
           </p>
-          <Link
-            className="button full"
-            to={
-              account.role === "admin"
-                ? "/admin/login"
-                : setup
-                  ? "/enter"
-                  : "/bowler-hub"
-            }
-          >
+          <Link className="button full" to={setup ? "/enter" : "/bowler-hub"}>
             Go to sign in <Icon />
           </Link>
         </>
@@ -94,9 +86,6 @@ export function AccountComplete({ setup = false }) {
             to={setup ? "/account/create" : "/account/recover"}
           >
             Request a new link
-          </Link>
-          <Link className="text-link" to="/account/recover?role=admin">
-            Administrator account recovery
           </Link>
         </>
       ) : (

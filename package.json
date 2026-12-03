@@ -2,12 +2,11 @@
   "name": "revolution-rumble",
   "private": true,
   "scripts": {
-    "deploy:backend": "npm --prefix backend ci --omit=dev",
-    "start": "npm --prefix backend start",
+    "dev": "npm --prefix frontend run dev",
     "dev:frontend": "npm --prefix frontend run dev",
-    "dev:backend": "npm --prefix backend run dev",
+    "start": "npm --prefix frontend run preview",
     "build": "npm --prefix frontend run build",
-    "test": "npm --prefix backend test && npm --prefix frontend test && npm run build",
+    "test": "npm --prefix frontend test && npm run build",
     "lint": "npm --prefix frontend run lint",
     "check": "npm run lint && npm --prefix frontend run format:check && npm test"
   }

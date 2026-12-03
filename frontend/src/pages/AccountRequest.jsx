@@ -1,3 +1,4 @@
+import { PortalAdminRedirect } from "../components/PortalAdminRedirect.jsx";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../api.js";
@@ -21,7 +22,7 @@ export function AccountRequest({ setup = false }) {
           method: "POST",
           body: {
             email,
-            ...(!setup ? { role: admin ? "admin" : "bowler" } : {}),
+            ...(!setup ? { role: "bowler" } : {}),
           },
         },
       );
@@ -29,9 +30,9 @@ export function AccountRequest({ setup = false }) {
       action.setMessage({ type: "success", text: response.message });
     });
   }
+  if (admin) return <PortalAdminRedirect />;
   return (
     <AuthLayout
-      admin={admin}
       title={setup ? "Make it your account." : "Get back to your account."}
       description={
         setup
@@ -73,7 +74,7 @@ export function AccountRequest({ setup = false }) {
           the most recent email.
         </p>
       )}
-      <Link className="text-link" to={admin ? "/admin/login" : "/bowler-hub"}>
+      <Link className="text-link" to="/bowler-hub">
         Back to sign in
       </Link>
       {setup && (

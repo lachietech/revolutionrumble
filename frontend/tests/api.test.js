@@ -26,6 +26,13 @@ test("concurrent mutations share a CSRF request and include credentials", async 
   );
   assert.ok(calls.every((call) => call.credentials === "include"));
   assert.ok(
+    calls.every((call) =>
+      call.url.startsWith(
+        "https://personal-website-53mf.onrender.com/revolution-rumble/api/",
+      ),
+    ),
+  );
+  assert.ok(
     calls.slice(1).every((call) => call.headers["X-CSRF-Token"] === "secure"),
   );
   assert.equal(calls[1].body, JSON.stringify({ name: "Alex" }));

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 
+import { PORTAL_ADMIN_URL } from "../config/services.js";
 import { trackNavigation } from "../analytics.js";
 
 import { Icon } from "../components/index.js";
@@ -117,7 +118,7 @@ export function SiteLayout() {
               <Link to="/events">Events</Link>
               <Link to="/squads">Squads</Link>
               <Link to="/bowler-hub">Bowler Hub</Link>
-              <Link to="/admin/login">Admin</Link>
+              <a href={PORTAL_ADMIN_URL}>Website management</a>
             </nav>
           </div>
         )}

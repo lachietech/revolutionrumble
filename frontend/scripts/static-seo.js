@@ -8,6 +8,10 @@ import {
   DEFAULT_SITE_URL,
 } from "../src/config/seo.js";
 import { pageTitles } from "../src/config/navigation.js";
+import {
+  adminRedirectPaths,
+  PORTAL_ADMIN_URL,
+} from "../src/config/services.js";
 
 const escapeHtml = (value) =>
   String(value).replace(
@@ -110,6 +114,21 @@ export function staticSeo() {
           const directory = path.join(out, route.slice(1));
           await mkdir(directory, { recursive: true });
           await writeFile(path.join(directory, "index.html"), html);
+        }
+        // Static redirects also work before JavaScript loads and on hosts that
+        // serve generated files directly instead of the SPA fallback.
+        for (const route of adminRedirectPaths) {
+          const file = path.join(
+            out,
+            route.slice(1),
+            ...(route.endsWith(".html") ? [] : ["index.html"]),
+          );
+          await mkdir(path.dirname(file), { recursive: true });
+          const destination = escapeHtml(PORTAL_ADMIN_URL);
+          await writeFile(
+            file,
+            `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Website management | Nielsen Innovations</title><meta name="robots" content="noindex, nofollow"><meta http-equiv="refresh" content="0;url=${destination}"></head><body><p>Website administration has moved to the <a href="${destination}">Nielsen Innovations client portal</a>.</p></body></html>`,
+          );
         }
         const notFound = pageMetadata("/404", {
           origin,

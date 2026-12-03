@@ -9,6 +9,9 @@ import {
 
 import { legacyRoutes, LegacyRedirect } from "./legacy-routes.jsx";
 
+import { PortalAdminRedirect } from "./components/PortalAdminRedirect.jsx";
+import { adminRedirectPaths } from "./config/services.js";
+
 import { Empty, Icon } from "./components/index.js";
 import { Home } from "./pages/Home.jsx";
 import { Events } from "./pages/Events.jsx";
@@ -18,16 +21,10 @@ import { Results } from "./pages/Results.jsx";
 import { PlayerStats } from "./pages/PlayerStats.jsx";
 import { Entry } from "./pages/Entry.jsx";
 import { Hub } from "./pages/Hub.jsx";
-import { Login } from "./pages/Login.jsx";
 import { AccountRequest } from "./pages/AccountRequest.jsx";
 import { AccountComplete } from "./pages/AccountComplete.jsx";
 import { AccountSecurity } from "./pages/AccountSecurity.jsx";
-import { AdminTournaments } from "./pages/AdminTournaments.jsx";
-import { AdminRegistrations } from "./pages/AdminRegistrations.jsx";
-import { AdminEmails } from "./pages/AdminEmails.jsx";
-import { AdminResults } from "./pages/AdminResults.jsx";
 import { SiteLayout } from "./layouts/SiteLayout.jsx";
-import { AdminLayout } from "./layouts/AdminLayout.jsx";
 import { ErrorBoundary } from "./components/ErrorBoundary.jsx";
 
 function LegacyResults() {
@@ -65,7 +62,9 @@ export function AppRoutes() {
           element={<Navigate to="/player-stats" replace />}
         />
         <Route path="bowler-hub" element={<Hub />} />
-        <Route path="admin/login" element={<Login admin />} />
+        {adminRedirectPaths.map((path) => (
+          <Route key={path} path={path} element={<PortalAdminRedirect />} />
+        ))}
         <Route path="account/create" element={<AccountRequest setup />} />
         <Route path="account/recover" element={<AccountRequest />} />
         <Route
@@ -74,13 +73,7 @@ export function AppRoutes() {
         />
         <Route path="account/reset" element={<AccountComplete key="reset" />} />
         <Route path="account/security" element={<AccountSecurity />} />
-        <Route path="admin" element={<AdminLayout />}>
-          <Route index element={<Navigate to="tournaments" replace />} />
-          <Route path="tournaments" element={<AdminTournaments />} />
-          <Route path="registrations" element={<AdminRegistrations />} />
-          <Route path="results" element={<AdminResults />} />
-          <Route path="email-templates" element={<AdminEmails />} />
-        </Route>
+        <Route path="admin/*" element={<PortalAdminRedirect />} />
         <Route
           path="*"
           element={

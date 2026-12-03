@@ -1,3 +1,4 @@
+import { PortalAdminRedirect } from "../components/PortalAdminRedirect.jsx";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { api, resetCsrf } from "../api.js";
@@ -35,9 +36,9 @@ export function AccountSecurity() {
       resetCsrf();
     });
   }
+  if (admin) return <PortalAdminRedirect />;
   return (
     <AuthLayout
-      admin={admin}
       title="Account security."
       description={
         done
@@ -54,10 +55,7 @@ export function AccountSecurity() {
             <p className="notice success">
               Password updated. Sign in again with your new password.
             </p>
-            <Link
-              className="button full"
-              to={admin ? "/admin/login" : "/bowler-hub"}
-            >
+            <Link className="button full" to="/bowler-hub">
               Sign in
             </Link>
           </>
@@ -84,9 +82,6 @@ export function AccountSecurity() {
           <div className="auth-links">
             <Link className="text-link" to="/bowler-hub">
               Bowler sign in
-            </Link>
-            <Link className="text-link" to="/admin/login">
-              Admin sign in
             </Link>
           </div>
         )}
